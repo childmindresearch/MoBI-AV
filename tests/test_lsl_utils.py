@@ -4,7 +4,7 @@ import json
 from contextlib import ExitStack
 from pathlib import Path
 from typing import Any, Dict
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from xml.etree import ElementTree
 
 import pytest
@@ -74,6 +74,7 @@ def test_core_populates_nominal_fps_from_loaded_config(
         outlet_class = stack.enter_context(patch("lsl_utils.StreamOutlet"))
         audio_class = stack.enter_context(patch("recorder_core.AudioRecorder"))
         video_class = stack.enter_context(patch("recorder_core.VideoRecorder"))
+        screen_class = stack.enter_context(patch("recorder_core.ScreenRecorder"))
 
         core = RecorderCore()
 
@@ -88,6 +89,7 @@ def test_core_populates_nominal_fps_from_loaded_config(
         video_class.assert_called_once_with(
             core.config["video_settings"], core.marker_streams
         )
+        screen_class.assert_called_once_with()
 
 
 def test_missing_video_fps_reports_stream_creation_failure(
@@ -100,3 +102,25 @@ def test_missing_video_fps_reports_stream_creation_failure(
             MarkerStreams(config)
 
     assert "Failed to create LSL outlets: 'fps'" in caplog.text
+
+
+def test_screen_recording_core_methods_delegate_independently() -> None:
+    core = RecorderCore.__new__(RecorderCore)
+    core.screen_recorder = Mock(recording=True)
+    core.screen_recorder.get_available_screens.return_value = [
+        {"index": 1, "name": "Monitor 1", "width": 1920, "height": 1080}
+    ]
+    core.screen_recorder.start_recording.return_value = True
+    core.screen_recorder.stop_recording.return_value = True
+
+    assert core.recording_screen
+    assert core.get_available_screens() == [
+        {"index": 1, "name": "Monitor 1", "width": 1920, "height": 1080}
+    ]
+    assert core.start_screen_recording("subject001", "recordings", 1)
+    assert core.stop_screen_recording()
+
+    core.screen_recorder.start_recording.assert_called_once_with(
+        "subject001", "recordings", 1
+    )
+    core.screen_recorder.stop_recording.assert_called_once_with()

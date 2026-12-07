@@ -26,9 +26,12 @@ launches the GUI.
 
 Then:
 
-1. Select your audio and video devices.
+1. Select your audio and video devices, and choose a screen if you plan to record
+   one.
 2. Enter or confirm the subject ID and destination folder.
-3. Click "Start Recording" to begin capturing.
+3. Use the Audio, Video, or Both controls to start those recordings.
+4. Use the separate Screen controls to start and stop screen capture independently
+   of audio, video, or synchronized Audio+Video recording.
 
 ### Optional launch arguments
 
@@ -56,6 +59,7 @@ Use `uv run mobi-av --help` to see the available arguments.
 
 - Record audio and video separately or together
 - Select from available audio and video input devices
+- Record a selected screen independently, using the shared subject and destination
 - Configurable recording parameters
 - Visual status indicators
 
@@ -63,11 +67,12 @@ Use `uv run mobi-av --help` to see the available arguments.
 
 This application features Lab Streaming Layer (LSL) integration for synchronizing recordings with other data streams:
 
-- Automatically creates two LSL marker streams (audio and video) when the application launches
+- Automatically creates audio and video marker streams plus a separate `ScreenRecordMarker` stream when the application launches
 - Streams event markers for recording start/stop events with detailed metadata
 - Audio markers include: subject ID, filename, timestamp, channels, and sample rate
 - Video markers include: subject ID, filename, timestamp, precise ISO timestamp, and camera-adjusted writer FPS
-- Marker stream names and marker sampling rates are configurable in [config.json](config.json)
+- Screen markers include `SCREEN_RECORD_START:<subject_id>` and `SCREEN_RECORD_STOP`, timestamped to the first and final captured frames
+- Audio/video marker stream names and marker sampling rates are configurable in [config.json](config.json)
 - Video stream metadata includes the intended recording FPS from `video_settings.fps`
 - Useful for time-synchronizing recordings with other experimental data sources
 

@@ -12,6 +12,7 @@ from typing import Dict, Any, List, Optional, Union
 
 from lsl_utils import MarkerStreams
 from audio_recorder import AudioRecorder
+from screen_recorder import ScreenRecorder
 from video_recorder import VideoRecorder
 
 
@@ -23,12 +24,14 @@ class RecorderCore:
         marker_streams: LSL marker streams for audio and video.
         audio_recorder: AudioRecorder instance.
         video_recorder: VideoRecorder instance.
+        screen_recorder: ScreenRecorder instance.
     """
 
     config: Dict[str, Any]
     marker_streams: Any
     audio_recorder: Any
     video_recorder: Any
+    screen_recorder: ScreenRecorder
 
     def __init__(self) -> None:
         """Initialize the RecorderCore with configuration and components."""
@@ -40,6 +43,7 @@ class RecorderCore:
         self.video_recorder = VideoRecorder(
             self.config["video_settings"], self.marker_streams
         )
+        self.screen_recorder = ScreenRecorder()
 
     def load_config(self) -> None:
         """Load config.json alongside this module, using defaults on failure."""
@@ -113,6 +117,15 @@ class RecorderCore:
             self.video_recorder.recording if hasattr(self, "video_recorder") else False
         )
 
+    @property
+    def recording_screen(self) -> bool:
+        """Check whether screen recording is in progress."""
+        return (
+            self.screen_recorder.recording
+            if hasattr(self, "screen_recorder")
+            else False
+        )
+
     def get_available_audio_devices(self) -> List[Dict[str, Any]]:
         """Get list of available audio devices.
 
@@ -128,6 +141,10 @@ class RecorderCore:
             List of dictionaries containing video device information.
         """
         return self.video_recorder.get_available_devices()
+
+    def get_available_screens(self) -> List[Dict[str, Any]]:
+        """Get the available desktop and monitor capture targets."""
+        return self.screen_recorder.get_available_screens()
 
     def start_audio_recording(
         self,
@@ -188,6 +205,18 @@ class RecorderCore:
             Boolean indicating success or failure.
         """
         return self.video_recorder.stop_recording()
+
+    def start_screen_recording(
+        self, subject_id: str, destination: str, monitor_index: int
+    ) -> bool:
+        """Start screen capture independently of audio and camera recording."""
+        return self.screen_recorder.start_recording(
+            subject_id, destination, monitor_index
+        )
+
+    def stop_screen_recording(self) -> bool:
+        """Stop the independent screen capture."""
+        return self.screen_recorder.stop_recording()
 
     def start_pre_initialized_audio(self, subject_id: str) -> bool:
         """Start a pre-initialized audio recording.
