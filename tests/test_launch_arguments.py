@@ -29,6 +29,7 @@ def recorder_core() -> Iterator[Mock]:
     )
     core.get_available_audio_devices.return_value = []
     core.get_available_video_devices.return_value = []
+    core.get_available_screens.return_value = []
 
     def start_worker(target: Callable[[], None], daemon: bool = False) -> Mock:
         worker = Mock()
@@ -361,3 +362,35 @@ def test_all_recording_modes_use_the_current_field_values(
     )
     assert app.audio_status_var.get() == "Recording..."
     assert app.video_status_var.get() == "Recording..."
+
+
+def test_screen_recording_has_independent_controls_and_shared_fields(
+    recorder_core: Mock,
+) -> None:
+    app = gui.RecorderApp(subject_id="subject001", destination="recordings")
+    app.subject_id_var = Mock(get=Mock(return_value="subject002"))
+    app.destination_var = Mock(get=Mock(return_value="recordings/subject002"))
+    app.screen_device_var = Mock(get=Mock(return_value="Monitor 2"))
+    app.screen_devices_map = {"Monitor 2": 2}
+    app.screen_status_var = Mock()
+    app.start_screen_btn = Mock()
+    app.stop_screen_btn = Mock()
+    app.start_video_btn = Mock()
+    recorder_core.start_screen_recording.return_value = True
+    recorder_core.stop_screen_recording.return_value = True
+
+    app.start_screen()
+
+    recorder_core.start_screen_recording.assert_called_once_with(
+        "subject002", "recordings/subject002", 2
+    )
+    app.start_screen_btn.config.assert_called_once_with(state=tk.DISABLED)
+    app.stop_screen_btn.config.assert_called_once_with(state=tk.NORMAL)
+    app.start_video_btn.config.assert_not_called()
+    assert app.screen_status_var.set.call_args.args[0] == "Recording..."
+
+    app.stop_screen()
+
+    recorder_core.stop_screen_recording.assert_called_once_with()
+    app.start_screen_btn.config.assert_any_call(state=tk.NORMAL)
+    assert app.screen_status_var.set.call_args.args[0] == "Ready"

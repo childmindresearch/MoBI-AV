@@ -12,6 +12,8 @@ dependencies = [
     "pyaudio",
     "opencv-python",
     "pylsl",
+    "mss",
+    "imageio[ffmpeg]",
 ]
 
 [project.scripts]
@@ -32,6 +34,7 @@ only-include = [
     "video_recorder.py",
     "gui.py",
     "lsl_utils.py",
+    "screen_recorder.py",
 ]
 
 [dependency-groups]
